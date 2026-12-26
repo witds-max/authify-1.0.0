@@ -1,0 +1,51 @@
+name: Build Authify
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ambil repo
+        uses: actions/checkout@v4
+
+      - name: Pasang JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Pasang Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+
+      - name: Ekstrak zip
+        run: |
+          shopt -s nullglob
+          zips=(Authify*.zip)
+          if [ ${#zips[@]} -gt 1 ]; then
+            echo "Ada lebih dari satu zip Authify, sisakan satu saja."; exit 1
+          fi
+          mkdir proyek
+          if [ ${#zips[@]} -eq 1 ]; then
+            unzip -q "${zips[0]}" -d proyek
+          else
+            cp -r build.py src overlay tools upstream proyek/
+          fi
+
+      - name: Build
+        working-directory: proyek
+        run: python build.py
+
+      - name: Upload hasil
+        uses: actions/upload-artifact@v4
+        with:
+          name: Authify-plugins
+          path: proyek/hasil/*.jar
+          if-no-files-found: error
